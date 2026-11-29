@@ -321,6 +321,36 @@ def _postprocess_waveform(
     return acceleration
 
 
+def _emod3d_start_sec(dt: float, resolution: float, min_vs: float = 0.5) -> float:
+    """Compute the start time of an EMOD3D seismogram relative to rupture onset.
+
+    EMOD3D low-pass filters the source time function at
+    ``flo = min_vs / (5 * dx)`` and delays it by
+    ``tdelay = int(3 / (dt * flo)) * dt`` to keep the filtered source causal,
+    so the first sample is at ``-tdelay``. The arithmetic below mirrors
+    EMOD3D's float32 inputs and integer truncation so the shift is a whole
+    number of timesteps.
+
+    Parameters
+    ----------
+    dt : float
+        Simulation timestep (s).
+    resolution : float
+        Grid spacing (km).
+    min_vs : float, optional
+        Minimum shear-wave velocity (km/s) used to set ``flo``.
+
+    Returns
+    -------
+    float
+        The time of the first sample (s), always non-positive.
+    """
+    flo = np.float32(min_vs / (5 * resolution))
+    dt32 = np.float32(dt)
+    timesteps = int(3.0 / float(dt32 * flo))
+    return -timesteps * float(dt32)
+
+
 def read_lfseis_directory(outbin: Path | str, start_sec: float = 0) -> xr.Dataset:
     """Read LF station seismograms in a single pass.
 
@@ -377,8 +407,7 @@ def read_lfseis_directory(outbin: Path | str, start_sec: float = 0) -> xr.Datase
     ds.attrs["resolution"] = header.resolution
     ds.attrs["rotation"] = header.rotation
     ds.attrs["units"] = "cm/s^2"
-    # start second = -3 / flo = -3 * (0.5 / (5 * dx))
-    ds.attrs["start_sec"] = -3 * (0.5 / (5 * header.resolution))
+    ds.attrs["start_sec"] = _emod3d_start_sec(header.dt, header.resolution)
 
     return ds
 
