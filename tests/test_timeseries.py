@@ -584,6 +584,48 @@ def test_read_lfseis_directory_time_axis_length(tmp_path: Path) -> None:
     assert dset.time.values[-1] == pytest.approx(start_sec + (nt - 1) * header.dt)
 
 
+@pytest.mark.parametrize(
+    ("resolution", "dt", "expected_start_sec"),
+    [
+        # -3 / flo with flo = 0.5 / (5 * dx), i.e. -30 * dx.
+        (0.1, 0.005, -3.0),
+        (0.2, 0.01, -6.0),
+        (0.4, 0.02, -12.0),
+    ],
+)
+def test_read_lfseis_directory_start_sec(
+    tmp_path: Path, resolution: float, dt: float, expected_start_sec: float
+) -> None:
+    """Test start_sec is -3 / flo at resolutions other than 0.1 km (issue #432)."""
+    nt = 10
+    header = timeseries.LFSeisHeader(
+        nstat=1,
+        nt=nt,
+        dt=float(np.float32(dt)),
+        resolution=float(np.float32(resolution)),
+        rotation=0.0,
+    )
+    stations = pd.DataFrame(
+        {
+            "x": np.array([0], dtype=np.int32),
+            "y": np.array([0], dtype=np.int32),
+            "z": np.array([0], dtype=np.int32),
+            "lat": np.array([-43.5], dtype=np.float32),
+            "lon": np.array([172.6], dtype=np.float32),
+            "station": ["STA1"],
+        }
+    )
+    waveform = np.zeros((nt, 1, timeseries._N_COMP), dtype="<f4")
+    with open(tmp_path / "file_seis-0.e3d", "wb") as f:
+        f.write(make_seis_file("<", header, stations, waveform))
+
+    dset = timeseries.read_lfseis_directory(tmp_path)
+    start_sec = dset.attrs["start_sec"]
+    assert start_sec == pytest.approx(expected_start_sec, rel=1e-5)
+    # EMOD3D delays the source by a whole number of timesteps.
+    assert start_sec / header.dt == pytest.approx(round(start_sec / header.dt))
+
+
 def test_timeseries_to_text_full(tmp_path: Path) -> None:
     """
     Tests the function with a timeseries that is not an even multiple
