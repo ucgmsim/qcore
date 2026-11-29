@@ -652,9 +652,30 @@ def test_timeseries_to_text_empty(tmp_path: Path) -> None:
     assert test_file.exists()
     actual_output = test_file.read_bytes()
 
-    assert actual_output.strip() == expected_output.strip(), (
-        f"Expected output differs: {actual_output}"
+    assert actual_output == expected_output, f"Expected output differs: {actual_output}"
+
+
+def test_timeseries_to_text_exact_multiple(tmp_path: Path) -> None:
+    """
+    Tests that a timeseries whose length is an exact multiple of
+    values_per_line does not get a trailing blank line.
+    """
+    test_file = tmp_path / "multiple.txt"
+    test_timeseries = np.arange(12, dtype=float)
+
+    timeseries.timeseries_to_text(
+        test_timeseries, test_file, 0.01, "STAT", "090", values_per_line=6
     )
+
+    expected_output = (
+        b"STAT       090 \n"
+        b"12  1.00000e-02 0 0  0.00000e+00  0.00000e+00  0.00000e+00  0.00000e+00\n"
+        b"  0.00000e+00   1.00000e+00   2.00000e+00"
+        b"   3.00000e+00   4.00000e+00   5.00000e+00\n"
+        b"  6.00000e+00   7.00000e+00   8.00000e+00"
+        b"   9.00000e+00   1.00000e+01   1.10000e+01\n"
+    )
+    assert test_file.read_bytes() == expected_output
 
 
 def test_lfseis_parser_invalid_file() -> None:
