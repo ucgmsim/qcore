@@ -240,6 +240,12 @@ def _read_lfseis_file(seis_file: Path) -> xr.Dataset:
         # Have numpy re-arrange the waveform in-memory to reflect the
         # transposition change above.
         waveform = np.ascontiguousarray(waveform)
+        # When many LF processes write seis files, some files end with
+        # padding rows whose station names are empty (all NUL bytes).
+        # These are not real stations, so drop them.
+        valid_station_mask = (stations["station"] != "").to_numpy()
+        waveform = waveform[:, valid_station_mask, :]
+        stations = stations.loc[valid_station_mask].reset_index(drop=True)
         return xr.Dataset(
             data_vars={
                 "waveform": (
