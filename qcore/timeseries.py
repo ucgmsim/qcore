@@ -173,8 +173,8 @@ class LFSeisParser:
         station_headers = np.fromfile(self.handle, dtype=dtype_header, count=nstat)
         x_coords: npt.NDArray[np.int32] = station_headers["x"]
         y_coords: npt.NDArray[np.int32] = station_headers["y"]
-        lat_coords: npt.NDArray[np.int32] = station_headers["lat"]
-        lon_coords: npt.NDArray[np.int32] = station_headers["lon"]
+        lat_coords: npt.NDArray[np.float32] = station_headers["lat"]
+        lon_coords: npt.NDArray[np.float32] = station_headers["lon"]
         # Decode station names from UTF-8 encoded bytes.
         station_names: list[str] = [
             station_name.decode("utf-8", errors="replace").strip("\x00")
@@ -240,12 +240,12 @@ def _read_lfseis_file(seis_file: Path) -> xr.Dataset:
         # Have numpy re-arrange the waveform in-memory to reflect the
         # transposition change above.
         waveform = np.ascontiguousarray(waveform)
-        # When reading station names from the file, encoding errors may occur.
-        # These errors can result in invalid station names being replaced with empty strings or NaN values.
-        # To ensure only valid stations are processed, we create a mask that selects stations with non-null names.
-        valid_station_mask = pd.notnull(stations["station"])
+        # When many LF processes write seis files, some files end with
+        # padding rows whose station names are empty (all NUL bytes).
+        # These are not real stations, so drop them.
+        valid_station_mask = (stations["station"] != "").to_numpy()
         waveform = waveform[:, valid_station_mask, :]
-        stations = stations.loc[valid_station_mask]
+        stations = stations.loc[valid_station_mask].reset_index(drop=True)
         return xr.Dataset(
             data_vars={
                 "waveform": (

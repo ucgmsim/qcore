@@ -405,7 +405,7 @@ def test_read_lf_seis_file(inputs: tuple, tmp_path: Path) -> None:
         f.write(seis_file_bytes)
     stations["station"] = stations["station"].str.strip("\x00")
     dset = timeseries._read_lfseis_file(seis_file_path)
-    real_stations_mask = pd.notnull(stations["station"])
+    real_stations_mask = (stations["station"] != "").to_numpy()
     waveform = np.transpose(waveform[:, real_stations_mask, :3], (2, 1, 0))
     stations = stations.loc[real_stations_mask]
 
@@ -540,12 +540,52 @@ def test_read_lf_seis_file_plural(inputs: list[tuple], tmp_path: Path) -> None:
             f.write(seis_file_bytes)
 
     dset = timeseries.read_lfseis_directory(tmp_path)
-    assert len(dset.station) == 10 * len(inputs)
-    assert dset.waveform.shape == (3, 10 * len(inputs), header.nt)
+    n_real_stations = sum(
+        int((stations["station"].str.strip("\x00") != "").sum())
+        for _, _, stations, _ in inputs
+    )
+    assert len(dset.station) == n_real_stations
+    assert dset.waveform.shape == (3, n_real_stations, header.nt)
     assert dset.attrs["dt"] == header.dt
     assert dset.attrs["resolution"] == header.resolution
     assert dset.attrs["rotation"] == header.rotation
     assert dset.attrs["units"] == "cm/s^2"
+
+
+def test_read_lfseis_file_drops_empty_station_names(tmp_path: Path) -> None:
+    """Test that padding stations with empty names are dropped."""
+    nt = 4
+    nstat = 4
+    header = timeseries.LFSeisHeader(
+        nstat=nstat, nt=nt, dt=0.005, resolution=0.1, rotation=0.0
+    )
+    stations = pd.DataFrame(
+        {
+            "x": np.arange(nstat, dtype=np.int32),
+            "y": np.arange(nstat, dtype=np.int32),
+            "z": np.zeros(nstat, dtype=np.int32),
+            "lat": np.linspace(-43.0, -44.0, nstat, dtype=np.float32),
+            "lon": np.linspace(172.0, 173.0, nstat, dtype=np.float32),
+            "station": ["STA1", "", "STA3", ""],
+        }
+    )
+    waveform = np.arange(nt * nstat * timeseries._N_COMP, dtype="<f4").reshape(
+        (nt, nstat, timeseries._N_COMP)
+    )
+    seis_file_path = tmp_path / "file_seis-0.e3d"
+    with open(seis_file_path, "wb") as f:
+        f.write(make_seis_file("<", header, stations, waveform))
+
+    dset = timeseries._read_lfseis_file(seis_file_path)
+
+    keep = [0, 2]
+    assert list(dset.station.values) == ["STA1", "STA3"]
+    np.testing.assert_array_equal(dset["x"].values, stations["x"].values[keep])
+    np.testing.assert_array_equal(dset["lat"].values, stations["lat"].values[keep])
+    np.testing.assert_array_equal(
+        dset["waveform"].values,
+        np.transpose(waveform[:, keep, :3], (2, 1, 0)),
+    )
 
 
 def test_read_lfseis_directory_time_axis_length(tmp_path: Path) -> None:
