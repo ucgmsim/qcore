@@ -418,10 +418,8 @@ class SphericalProjection:
             If the input was a single float, the output is a 1D array (2,).
         """
 
-        x = np.asarray(x).copy()
-        y = np.asarray(y).copy()
-        x /= self.radius
-        y /= self.radius
+        x = np.asarray(x, dtype=np.float64) / self.radius
+        y = np.asarray(y, dtype=np.float64) / self.radius
         tan_x = np.tan(x)
         tan_y = np.tan(y)
         w = 1 / np.sqrt(1 + tan_x**2 + tan_y**2)
