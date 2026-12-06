@@ -54,7 +54,7 @@ def wgs_depth_to_nztm(wgs_depth_coordinates: np.ndarray) -> np.ndarray:
     array([5180040.61473068, 1570636.6812821 ,       1.        ])
     >>> wgs_depth_to_nztm(np.array([[-36.8509, 174.7645, 100], [-41.2924, 174.7787, 100]]))
     array([[5.92021456e+06, 1.75731133e+06, 1.00000000e+02],
-           [5.42725716e+06, 1.74893148e+06, 0.00000000e+00]])
+           [5.42725716e+06, 1.74893148e+06, 1.00000000e+02]])
     """
     nztm_coordinates = np.array(_WGS2NZTM.transform(*wgs_depth_coordinates.T)).T
     if not np.all(np.isfinite(nztm_coordinates)):
@@ -92,8 +92,8 @@ def nztm_to_wgs_depth(nztm_coordinates: np.ndarray) -> np.ndarray:
     array([-43.5320, 172.6366])
     >>> nztm_to_wgs_depth(np.array([5180040.61473068, 1570636.6812821, 0]))
     array([-43.5320, 172.6366, 0])
-    >>> wgs_depth_to_nztm(array([[5.92021456e+06, 1.75731133e+06, 100],
-                                 [5.42725716e+06, 1.74893148e+06, 0]]))
+    >>> nztm_to_wgs_depth(np.array([[5.92021456e+06, 1.75731133e+06, 100],
+    ...                             [5.42725716e+06, 1.74893148e+06, 100]]))
     array([[-36.8509, 174.7645, 100], [-41.2924, 174.7787, 100]])
     """
     wgs_coordinates = np.array(_NZTM2WGS.transform(*nztm_coordinates.T)).T
@@ -299,7 +299,7 @@ class SphericalProjection:
         lon: npt.ArrayLike,
     ) -> np.ndarray:
         """
-        Converts geodetic coordinates to ECEF (Earth-Centred, Earth-Fixed) coordinates.
+        Converts geodetic coordinates to unit-sphere ECEF (Earth-Centred, Earth-Fixed) coordinates.
 
         Parameters
         ----------
@@ -312,7 +312,7 @@ class SphericalProjection:
         -------
         np.ndarray
             A NumPy array of shape (N, 3) representing the ECEF coordinates (x, y, z)
-            in metres, where N is the number of input points.
+            on the unit sphere (dimensionless, norm 1), where N is the number of input points.
             If the input was a single float, the output is a 1D array (3,).
         """
         lon = np.radians(np.asarray(lon))
@@ -326,16 +326,16 @@ class SphericalProjection:
         self, x: npt.ArrayLike, y: npt.ArrayLike, z: npt.ArrayLike
     ) -> np.ndarray:
         """
-        Converts ECEF (Earth-Centred, Earth-Fixed) coordinates back to geodetic coordinates.
+        Converts unit-sphere ECEF (Earth-Centred, Earth-Fixed) coordinates back to geodetic coordinates.
 
         Parameters
         ----------
         x : array-like
-            ECEF x-coordinate(s) in kilometres.
+            ECEF x-coordinate(s) on the unit sphere (dimensionless).
         y : array-like
-            ECEF y-coordinate(s) in kilometres.
+            ECEF y-coordinate(s) on the unit sphere (dimensionless).
         z : array-like
-            ECEF z-coordinate(s) in kilometres.
+            ECEF z-coordinate(s) on the unit sphere (dimensionless).
 
         Returns
         -------
