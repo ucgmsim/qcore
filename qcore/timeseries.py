@@ -471,4 +471,5 @@ def timeseries_to_text(
         np.savetxt(
             txt, timeseries[:divisible].reshape(-1, values_per_line), fmt="%13.5e"
         )
-        np.savetxt(txt, np.atleast_2d(timeseries[divisible:]), fmt="%13.5e")
+        if divisible < nt:
+            np.savetxt(txt, np.atleast_2d(timeseries[divisible:]), fmt="%13.5e")
