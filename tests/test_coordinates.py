@@ -302,3 +302,13 @@ def test_geod_agrees_with_projection_custom_radius(lat: float, lon: float) -> No
     geod_dist = proj.geod.inv(mlon, mlat, lon, lat)[2] / 1000.0
     proj_dist = np.hypot(*proj.project(lat, lon))
     assert geod_dist == pytest.approx(proj_dist, rel=1e-4)
+
+
+def test_spherical_inverse_integer_inputs() -> None:
+    """Integer x/y inputs to inverse should behave like their float equivalents."""
+    proj = SphericalProjection(172.0, -43.0, 0.0)
+    assert np.allclose(proj.inverse(0, 0), [-43.0, 172.0])
+    assert np.allclose(
+        proj.inverse(np.array([0, 10]), np.array([0, 5])),
+        proj.inverse(np.array([0.0, 10.0]), np.array([0.0, 5.0])),
+    )
