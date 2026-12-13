@@ -71,3 +71,41 @@ def test_load_station_ll_vs30(tmp_path: Path) -> None:
     pd.testing.assert_frame_equal(
         df.sort_index(), expected, check_names=False, check_index_type=False
     )
+
+
+def test_load_fault_selection_file_valid(tmp_path: Path) -> None:
+    """Comments and blank lines are skipped; N, Nr and bare counts parse."""
+    fault_file = tmp_path / "faults.txt"
+    fault_file.write_text(
+        "# a comment\n\nAlpineF2K 10r\n   \n  # indented comment\nHope 5\nWairau\n"
+    )
+    with pytest.deprecated_call():
+        faults = formats.load_fault_selection_file(fault_file)  # ty: ignore[deprecated]
+    assert faults == {"AlpineF2K": 10, "Hope": 5, "Wairau": 0}
+
+
+@pytest.mark.parametrize(
+    "bad_line",
+    ["AlpineF2K 10r extra", "AlpineF2K ten"],
+    ids=["three_tokens", "non_int"],
+)
+@pytest.mark.parametrize("preceding, lineno", [("", 1), ("# comment\n\nHope 5\n", 4)])
+def test_load_fault_selection_file_malformed_line(
+    tmp_path: Path, bad_line: str, preceding: str, lineno: int
+) -> None:
+    """Malformed lines raise ValueError naming the 1-based line number."""
+    fault_file = tmp_path / "faults.txt"
+    fault_file.write_text(f"{preceding}{bad_line}\n")
+    with (
+        pytest.deprecated_call(),
+        pytest.raises(ValueError, match=rf"on line {lineno} when"),
+    ):
+        formats.load_fault_selection_file(fault_file)  # ty: ignore[deprecated]
+
+
+def test_load_fault_selection_file_duplicate(tmp_path: Path) -> None:
+    """A fault listed twice raises ValueError."""
+    fault_file = tmp_path / "faults.txt"
+    fault_file.write_text("Hope 5\nHope 3r\n")
+    with pytest.deprecated_call(), pytest.raises(ValueError, match="Hope"):
+        formats.load_fault_selection_file(fault_file)  # ty: ignore[deprecated]
