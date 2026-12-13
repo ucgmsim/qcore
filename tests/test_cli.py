@@ -152,3 +152,24 @@ def test_from_docstring_implicit_argument_options() -> None:
     result = runner.invoke(app, ["5", "--param2", "z"])
     assert result.exit_code == 0
     assert result.stdout.strip() == "Implicit 5 z"
+
+
+def test_from_docstring_explicit_help_overrides_docstring() -> None:
+    app = typer.Typer()
+
+    @cli.from_docstring(app, help="override")
+    def cmd(x: int) -> None:
+        """Docstring summary.
+
+        Parameters
+        ----------
+        x : int
+            An x.
+        """
+        print(x)
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "override" in result.output
+    assert "Docstring summary." not in result.output
+    assert "An x." in result.output
