@@ -124,9 +124,10 @@ def from_docstring(
         # Since the signature (P, R) is applied to the decorator result,
         # the wrapper's type definition must match what command returns (R).
         # An explicit ``help`` in kwargs takes precedence over the docstring.
-        command_kwargs = {"help": command_help.strip(), **kwargs}
+        command_kwargs = dict(kwargs)
+        help_text: str | None = command_kwargs.pop("help", command_help.strip())
 
-        @app.command(**command_kwargs)
+        @app.command(help=help_text, **command_kwargs)
         @wraps(command)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:  # numpydoc ignore=GL08
             return command(*args, **kwargs)
