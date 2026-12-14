@@ -289,7 +289,7 @@ def load_fault_selection_file(fault_selection_file: str | Path) -> dict[str, int
     """
     faults: dict[str, int] = {}
     with open(fault_selection_file) as fault_file:
-        for lineno, line in enumerate(fault_file.readlines()):
+        for lineno, line in enumerate(fault_file, start=1):
             if len(line) == 0 or len(line.lstrip()) == 0 or line.lstrip()[0] == "#":
                 # Line is either empty only whitespace or commented out
                 continue
