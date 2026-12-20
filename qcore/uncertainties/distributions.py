@@ -194,11 +194,17 @@ def truncated_log_normal(
     Parameters
     ----------
     mean : float
-        Mean of the log-normal distribution.
+        Median of the (untruncated) log-normal distribution, i.e. `exp`
+        of the mean of the underlying normal distribution. This is not
+        the mean of the returned samples.
     std_dev : float
-        Standard deviation of the log-normal distribution.
+        Standard deviation of the underlying normal distribution in
+        natural-log space. This is not the standard deviation of the
+        returned samples.
     std_dev_limit : float, optional
-        Number of standard deviations to limit the truncation (default is 2).
+        Number of log-space standard deviations at which to truncate,
+        i.e. samples are limited to ± `std_dev_limit` * `std_dev` around
+        log(`mean`) (default is 2).
     size : int, optional
         The number of samples to take (default is 1).
     seed : int or None, optional
