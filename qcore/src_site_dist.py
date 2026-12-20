@@ -115,14 +115,16 @@ def calc_rx_ry(
     locations : np.ndarray
         An array with shape (m, 2) giving the lon, lat locations of each location to get Rx, Ry values for.
     hypocentre_origin : bool, optional
-        If True, sets the Ry origin/0 point to the fault trace projection of the hypocentre. If False, the most upstrike subfault of the first fault trace is used. Only used for GC2.
+        If True, sets the Ry origin/0 point to the fault trace projection of the hypocentre. If False, the Ry origin is the centre of the full fault trace. Only used for GC2.
     type : int, optional
         Allows switching between the two GC types if desired. Default is 2.
 
     Returns
     -------
-    np.ndarray
-        An array with shape (m, 2) giving the Rx, Ry values for each of the given locations.
+    r_x : np.ndarray
+        An array with shape (m,) giving the Rx value for each of the given locations.
+    r_y : np.ndarray
+        An array with shape (m,) giving the Ry value for each of the given locations.
     """
 
     if type == 1:
@@ -153,8 +155,10 @@ def calc_rx_ry_GC1(  # noqa: N802
 
     Returns
     -------
-    np.ndarray
-        An array with shape (m, 2) giving the Rx, Ry values for each of the given locations.
+    r_x : np.ndarray
+        An array with shape (m,) giving the Rx value for each of the given locations.
+    r_y : np.ndarray
+        An array with shape (m,) giving the Ry value for each of the given locations.
     """
     r_x = np.empty(locations.shape[0])
     r_y = np.empty(locations.shape[0])
@@ -233,7 +237,8 @@ def calc_rx_ry_GC2(  # noqa: N802
     Calculates Rx and Ry distances using the cross track and along track distance calculations.
     If there are multiple fault planes, the Rx, Ry values are calculated for each fault plane individually, then weighted
     according to plane length and distance to the location.
-    For one fault plane, this is the same as the GC1 function.
+    For one fault plane, Rx is the same as the GC1 function, but Ry is measured from the centre of the fault trace
+    (or from the hypocentre if hypocentre_origin is True) rather than from the upstrike end.
     Wrapper that calls calc_rx_ry_GC2_multi_hypocentre.
 
     Parameters
@@ -245,12 +250,14 @@ def calc_rx_ry_GC2(  # noqa: N802
     locations : np.ndarray
         An array with shape (m, 2) giving the lon, lat locations of each location to get Rx, Ry values for.
     hypocentre_origin : bool, optional
-        If True, sets the Ry origin/0 point to the fault trace projection of the hypocentre. If False, the most upstrike subfault of the first fault trace is used. Only used for GC2.
+        If True, sets the Ry origin/0 point to the fault trace projection of the hypocentre. If False, the Ry origin is the centre of the full fault trace. Only used for GC2.
 
     Returns
     -------
-    np.ndarray
-        An array with shape (m, 2) giving the Rx, Ry values for each of the given locations.
+    r_x : np.ndarray
+        An array with shape (m,) giving the Rx value for each of the given locations.
+    r_y : np.ndarray
+        An array with shape (m,) giving the Ry value for each of the given locations.
     """
 
     origin_offset = 0
