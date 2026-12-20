@@ -249,14 +249,16 @@ def _write_xyts(
     hh: float = 0.1,
     dxts: int = 5,
     local_shape: tuple[int, int] | None = None,
+    t0: int = 0,
 ) -> None:
     """Write a synthetic XYTS file with the given data and header values.
 
     `data` has shape (nt, 3, ny, nx). If `local_shape` (local_nx, local_ny) is
-    given, a process-local header is written instead of a merged one.
+    given, a process-local header is written instead of a merged one. `t0` is
+    the header's starting timestep.
     """
     nt, _, ny, nx = data.shape
-    ints = [0, 0, 0, 0]
+    ints = [0, 0, 0, t0]
     if local_shape is not None:
         ints += [*local_shape, 1]
     ints += [nx, ny, 1, nt]
@@ -386,3 +388,19 @@ def test_pgv_mmi_partial_output(
     assert np.fromfile(written, dtype="3<f4") == pytest.approx(expected_written)
     assert isinstance(result, np.ndarray)
     assert result == pytest.approx(expected_result)
+
+
+def test_pgv_includes_all_slices_when_t0_nonzero(
+    tmp_path: Path, synthetic_data: np.ndarray
+) -> None:
+    """PGV reduces over every stored timeslice, regardless of the header t0."""
+    data = synthetic_data.copy()
+    data[0] *= 100  # The peak is only in the first stored timeslice.
+    zero = tmp_path / "t0_zero.e3d"
+    shifted = tmp_path / "t0_shifted.e3d"
+    _write_xyts(zero, data)
+    _write_xyts(shifted, data, t0=2)
+
+    shifted_file = xyts.XYTSFile(shifted)
+    assert shifted_file.t0 == 2
+    assert shifted_file.pgv() == pytest.approx(xyts.XYTSFile(zero).pgv())
