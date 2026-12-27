@@ -15,7 +15,7 @@ from typing_extensions import deprecated
 
 def get_stations(
     station_ffp: Path | str, locations: bool = False
-) -> list[str] | tuple[list[str], list[str], list[str]]:
+) -> list[str] | tuple[list[str], list[float], list[float]]:
     """Parse a station list file.
 
     Sample line in source file:
@@ -43,6 +43,7 @@ def get_stations(
         sep=r"\s+",
         header=None,
         names=["longitude", "latitude", "station"],
+        dtype={"station": str},
         skipinitialspace=True,
     )
 
