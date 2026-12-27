@@ -45,6 +45,20 @@ def test_get_stations_with_locations() -> None:
         Path(station_file).unlink()
 
 
+def test_get_stations_numeric_names_kept_as_strings(tmp_path: Path) -> None:
+    station_file = tmp_path / "stations.ll"
+    station_file.write_text("172.5 -43.5 0012345\n173.0 -44.0 1e00001\n")
+
+    result = shared.get_stations(station_file)
+    assert result == ["0012345", "1e00001"]
+    assert all(shared.is_virtual_station(name) for name in result)
+
+    stations, lats, lons = shared.get_stations(station_file, locations=True)
+    assert stations == ["0012345", "1e00001"]
+    assert lats == pytest.approx([-43.5, -44.0])
+    assert lons == pytest.approx([172.5, 173.0])
+
+
 def test_get_corners() -> None:
     with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".txt") as f:
         f.write("# Model params\n")
